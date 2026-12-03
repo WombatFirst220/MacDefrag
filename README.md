@@ -4,6 +4,8 @@ A macOS screen saver that recreates the nostalgic disk-defragmentation experienc
 
 ![Preview](MacDefrag/MacDefrag.jpg)
 
+**[⬇ Download the latest version](https://github.com/WombatFirst220/MacDefrag/releases/latest/download/MacDefrag.saver.zip)** · [How to install](#installation)
+
 ---
 
 It does not make your SSD faster. It does not fix your filesystem. It does not improve your productivity.
@@ -62,7 +64,34 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 ## Installation
 
-### Option A — Build from source
+No Xcode, no Terminal — just download and double-click.
+
+1. **Download** the latest version: [**MacDefrag.saver.zip**](https://github.com/WombatFirst220/MacDefrag/releases/latest/download/MacDefrag.saver.zip)
+   (or pick it from the [Releases page](https://github.com/WombatFirst220/MacDefrag/releases/latest) under **Assets**).
+2. **Unzip** it: double-click `MacDefrag.saver.zip` in your *Downloads* folder. Safari usually does this for you — you then already see `MacDefrag.saver`.
+3. **Double-click `MacDefrag.saver`.** macOS asks whether to install the screen saver for **this user only** or for **all users** of this Mac. Pick one and click **Install**.
+   The release is signed and notarized by Apple, so there is no “unidentified developer” warning.
+4. **Select it:** System Settings opens on its own (if not, open **Apple menu → System Settings**). Go to **Screen Saver** and click **MacDefrag** in the list.
+   On macOS 12 Monterey this is **System Preferences → Desktop & Screen Saver → Screen Saver**.
+
+That's it. To choose a theme or switch on the hard-disk sounds, see [Usage](#usage).
+
+> **Note:** Version 0.5 uses the bundle identifier `de.johannesehrlich.MacDefrag`. If you used an older build, choose your theme and sound settings once again.
+
+### Updating to a new version
+
+Download and double-click the new version exactly as above. macOS asks whether to replace the installed one — click **Replace**. If the old version still shows up afterwards, quit System Settings and open it again, or log out and back in.
+
+### Uninstalling
+
+1. Open **System Settings → Screen Saver**.
+2. Right-click (or Control-click) **MacDefrag** and choose **Delete “MacDefrag”**.
+
+If that menu item is missing (older macOS versions), delete the file by hand: in Finder choose **Go → Go to Folder…** and enter `~/Library/Screen Savers` (installed for you only) or `/Library/Screen Savers` (installed for all users), then move `MacDefrag.saver` to the Trash.
+
+### Building from source
+
+For developers. Requires Xcode 14 or later.
 
 1. Open `MacDefrag.xcodeproj` in Xcode
 2. Build with `⌘B`
@@ -74,19 +103,11 @@ open ~/Library/Developer/Xcode/DerivedData/MacDefrag-*/Build/Products/Debug/MacD
 
 4. macOS prompts you to install the screen saver — click **Install**
 
-### Option B — Download release
-
-Download [`MacDefrag.saver.zip`](../../releases/latest/download/MacDefrag.saver.zip) from the [Releases](../../releases) page, unzip it and double-click `MacDefrag.saver`. macOS asks whether to install the screen saver — click **Install**.
-
-The release is signed with a Developer ID certificate and notarized by Apple, so macOS installs it without the “unidentified developer” warning — also offline.
-
-> **Note:** Version 0.5 uses the bundle identifier `de.johannesehrlich.MacDefrag`. If you used an older build, choose your theme and sound settings once again.
-
 ---
 
 ## Usage
 
-After installation, open **System Settings → Screen Saver**, select **MacDefrag**, and enjoy.
+After [installation](#installation), open **System Settings → Screen Saver**, select **MacDefrag**, and enjoy.
 
 Click **Options…** (the settings sheet) to:
 
@@ -155,7 +176,7 @@ Requires the “Developer ID Application” certificate of team `28AS78GU5K` in 
 2. Run `scripts/notarize.sh`. Credentials come from the notarytool keychain profile named in `notarize.conf` (create it once with `xcrun notarytool store-credentials`), otherwise from the environment variable `NOTARY_PASSWORD` or the keychain item named in `notarize.conf` — the password is never stored in the repository.
    The script builds for Apple silicon and Intel, signs with hardened runtime, submits to Apple, staples the ticket and writes `build/release/MacDefrag.saver.zip`.
 3. Run `scripts/preview.sh`. It unpacks the ZIP like a download, checks that Gatekeeper accepts it as notarized, loads the screen saver and writes a snapshot of every theme (preview and full screen) to `build/preview/`. Nothing is installed and no sound plays. Look at the images.
-4. On GitHub create a release with the tag `v<version>` (e.g. `v0.5`) and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download link above keeps working.
+4. On GitHub create a release with the tag `v<version>` (e.g. `v0.5`) and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download links in this README keep working (they always point to the latest release).
 
 ---
 
