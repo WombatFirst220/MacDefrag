@@ -20,6 +20,16 @@ SAVER="$DERIVED/Build/Products/Release/MacDefrag.saver"
 step() { print -P "\n%B==> $1%b" }
 fail() { print -u2 "Error: $1"; exit 1 }
 
+# ── Version must be MAJOR.MINOR.PATCH and have a CHANGELOG.md entry ─────────
+# Checked first, so nothing is built or sent to Apple for an undocumented version.
+VERSION="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION = "?([^";]+)"?;/\1/p' \
+  "$ROOT/MacDefrag.xcodeproj/project.pbxproj" | head -1)"
+[[ "$VERSION" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] \
+  || fail "Version \"$VERSION\" in the Xcode project is not of the form MAJOR.MINOR.PATCH. Set it with scripts/bump-version.sh."
+RELEASE_NOTES="$("$ROOT/scripts/release-notes.sh" "$VERSION")" \
+  || fail "Release stopped: version $VERSION has no entry in CHANGELOG.md (see above)."
+print "Releasing version $VERSION"
+
 # ── Credentials (password never printed) ────────────────────────────────────
 # Preferred: a notarytool keychain profile (created once with
 #   xcrun notarytool store-credentials "$NOTARY_PROFILE" --apple-id … --team-id …)
@@ -66,7 +76,8 @@ xcodebuild -project "$ROOT/MacDefrag.xcodeproj" -scheme MacDefrag \
   -quiet build
 [[ -d "$SAVER" ]] || fail "Build product not found: $SAVER"
 
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$SAVER/Contents/Info.plist")"
+BUILT_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$SAVER/Contents/Info.plist")"
+[[ "$BUILT_VERSION" == "$VERSION" ]] || fail "Built version $BUILT_VERSION does not match project version $VERSION."
 ZIP="$BUILD_DIR/MacDefrag.saver.zip"
 
 step "Checking signature"
@@ -107,3 +118,6 @@ ditto -c -k --keepParent "$SAVER" "$ZIP"
 shasum -a 256 "$ZIP"
 
 print -P "\n%BDone.%b Check it with scripts/preview.sh, then attach $ZIP to the GitHub release v$VERSION."
+
+print -P "\n%B==> Release notes for v$VERSION%b (paste into the GitHub release)\n"
+print -r -- "$RELEASE_NOTES"

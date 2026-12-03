@@ -1503,9 +1503,22 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     NSView *cv = _configWindow.contentView;
     CGFloat y = h - 44;
 
-    NSTextField *header = [self labelWithText:@"MacDefrag — Settings" frame:NSMakeRect(20, y, w-40, 22)];
+    NSTextField *header = [self labelWithText:@"MacDefrag — Settings" frame:NSMakeRect(20, y, w-140, 22)];
     header.font = [NSFont boldSystemFontOfSize:14];
     [cv addSubview:header];
+
+    // Version on the right of the header row. Read from *this* bundle: the
+    // saver runs inside a macOS host process, so [NSBundle mainBundle] would
+    // report the host's version instead of MacDefrag's.
+    NSDictionary *info = [NSBundle bundleForClass:[self class]].infoDictionary;
+    NSString *version = info[@"CFBundleShortVersionString"] ?: @"?";
+    NSTextField *versionLabel = [self labelWithText:[@"Version " stringByAppendingString:version]
+                                              frame:NSMakeRect(w-120, y+2, 100, 18)];
+    versionLabel.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    versionLabel.textColor = [NSColor secondaryLabelColor];
+    versionLabel.alignment = NSTextAlignmentRight;
+    versionLabel.toolTip = [NSString stringWithFormat:@"Build %@", info[@"CFBundleVersion"] ?: @"?"];
+    [cv addSubview:versionLabel];
     y -= 44;
 
     [cv addSubview:[self labelWithText:@"Theme:" frame:NSMakeRect(20, y, 70, 22)]];

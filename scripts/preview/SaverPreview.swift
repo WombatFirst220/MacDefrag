@@ -55,8 +55,23 @@ for (themeIndex, theme) in themes.enumerated() {
 
 // The options sheet must build as well.
 if let v = cls.init(frame: NSRect(x: 0, y: 0, width: 296, height: 184), isPreview: true),
-   v.hasConfigureSheet, v.configureSheet != nil {
-    print("ok   options sheet")
+   v.hasConfigureSheet, let sheet = v.configureSheet, let content = sheet.contentView {
+    // Snapshot the sheet too, so its layout (e.g. the version label) can be checked.
+    // Render in light mode with the normal window background.
+    let aqua = NSAppearance(named: .aqua)!
+    sheet.appearance = aqua
+    content.wantsLayer = true
+    aqua.performAsCurrentDrawingAppearance {
+        content.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+    }
+    if let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds) {
+        aqua.performAsCurrentDrawingAppearance {
+            content.cacheDisplay(in: content.bounds, to: rep)
+        }
+        let file = outDir.appendingPathComponent("options-sheet.png")
+        try rep.representation(using: .png, properties: [:])!.write(to: file)
+    }
+    print("ok   options sheet → options-sheet.png")
 } else {
     print("FAIL options sheet"); failures += 1
 }
