@@ -310,6 +310,8 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     NSFont     *_fontTitle;
     NSFont     *_glyphFont;           // monospaced map font (DOS)
     CGFloat     _glyphSize;
+    NSColor    *_shadeColor;          // cached ▓ dither pattern (DOS)
+    CGFloat     _shadeDot;            // dot size (points) _shadeColor was built for
 
     NSTimeInterval _defragStart;
     NSInteger      _clusterCounter;
@@ -878,14 +880,18 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
 
 - (NSColor *)dosShadeColorForCell:(CGFloat)cellW scale:(CGFloat)scale {
     // ▓ "dark shade": a 2×2 dither with one background dot, like CP437 0xB2.
+    // Built once per dot size and reused across frames.
     CGFloat p = MAX(1.0, floor(cellW * scale / 6.0)) / scale;
+    if (_shadeColor && _shadeDot == p) return _shadeColor;
     NSImage *img = [NSImage imageWithSize:NSMakeSize(p * 2, p * 2) flipped:NO
                            drawingHandler:^BOOL(NSRect dst) {
         [DOS_CYAN setFill];  NSRectFill(dst);
         [DOS_BG setFill];    NSRectFill(NSMakeRect(0, 0, p, p));
         return YES;
     }];
-    return [NSColor colorWithPatternImage:img];
+    _shadeColor = [NSColor colorWithPatternImage:img];
+    _shadeDot = p;
+    return _shadeColor;
 }
 
 - (void)drawDOSGlyphMapInRect:(NSRect)r {
