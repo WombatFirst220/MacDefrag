@@ -55,8 +55,8 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 ## Requirements
 
-- macOS 26 or later
-- Xcode 26 or later (only to build from source)
+- macOS 12 Monterey or later
+- Xcode 14 or later (to build from source)
 
 ---
 
@@ -66,17 +66,17 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 1. Open `MacDefrag.xcodeproj` in Xcode
 2. Build with `⌘B`
-3. Choose **Product → Show Build Folder in Finder** and open `Products/Debug`, or run in Terminal:
+3. In Xcode's **Report Navigator**, click the latest build and locate `MacDefrag.saver` in `DerivedData`, or run in Terminal:
 
 ```bash
 open ~/Library/Developer/Xcode/DerivedData/MacDefrag-*/Build/Products/Debug/MacDefrag.saver
 ```
 
-4. Double-click `MacDefrag.saver` if it did not open already — macOS prompts you to install the screen saver, click **Install**
+4. macOS prompts you to install the screen saver — click **Install**
 
 ### Option B — Download release
 
-Download `MacDefrag.saver.zip` from the [Releases](../../releases) page, unzip it and double-click `MacDefrag.saver`. macOS asks whether to install the screen saver — click **Install**.
+Download the latest `MacDefrag.saver` from the [Releases](../../releases) page and double-click it.
 
 > **Note:** The current download is the older release with the classic blue DOS look only. The source code in this repository is newer (switchable themes, sounds, settings sheet); a matching release will follow.
 
