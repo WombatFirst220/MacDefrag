@@ -71,7 +71,9 @@ MacDefrag/
 ├── MacDefrag.xcodeproj
 ├── scripts/
 │   ├── notarize.sh         # Build, sign, notarize and staple a release ZIP
-│   └── notarize.conf       # Apple ID and team ID for notarize.sh (no secrets)
+│   ├── notarize.conf       # Apple ID and team ID for notarize.sh (no secrets)
+│   ├── preview.sh          # Smoke test: Gatekeeper check + render every theme to PNG
+│   └── preview/            # Small host program used by preview.sh
 └── MacDefrag/
     ├── MacDefragView.h     # ScreenSaverView subclass interface
     ├── MacDefragView.m     # All animation logic and drawing
