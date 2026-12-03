@@ -1,8 +1,8 @@
 # MacDefrag
 
-A macOS screen saver that recreates the nostalgic DOS-era disk defragmentation experience — complete with a classic blue color scheme, animated cluster map, and real-time status output.
+A macOS screen saver that recreates the nostalgic disk-defragmentation experience of several classic operating systems — animated cluster map, real-time status output, switchable retro themes, and optional procedurally-synthesised hard-disk sounds.
 
-![Preview](MacDefrag_Preview.jpg)
+![Preview](MacDefrag/MacDefrag.jpg)
 
 ---
 
@@ -12,11 +12,27 @@ What it does do is fill your screen with a lovingly fake retro defrag display: b
 
 Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching colored blocks move around” counts as entertainment.
 
+![MacDefrag running on a desk monitor](MacDefrag_Preview.jpg)
+
+---
+
 ## Features
 
 - **4-phase animation loop** — Scan → Analyze → Defrag → Complete, then seamlessly restarts
 - **80 × 35 cluster grid** with a procedurally generated fragmentation pattern using multi-frequency sine waves
-- **8 distinct block states**, each with its own DOS-palette color:
+- **Five switchable OS themes**, each with period-correct chrome and palette:
+
+  | Theme | Look |
+  |---|---|
+  | **MS-DOS (DEFRAG)** | Authentic *text-mode* console: a large cluster map drawn with `█ ▓ · r W B` glyphs on the left, a **Status** box (cluster, % complete, elapsed, total) and a **Legend** box stacked on the right, a top menu bar (`Optimize / Method / Drive / Configure`) and a bottom key-hint bar — all in double-line box-drawing borders on CGA blue |
+  | **Windows 9x** | Teal desktop with a **taskbar** (Start button + four-colour flag, app button, clock), a 3D-beveled gray window with a navy gradient title bar and ✕/□/– buttons, sunken white cluster grid, a `Defragmenting Drive C — NN% Complete` label, a segmented blue progress bar, and Stop / Pause / Legend buttons (blue = contiguous, red = fragmented) |
+  | **Classic Mac OS** | Top **menu bar** with a rainbow Apple logo (File / Edit / Disk / Special) and clock, a Platinum window with a pinstriped title bar, close/zoom/collapse boxes, drop shadow, Norton-Speed-Disk-style map, and a rounded **Stop** default button |
+  | **OS/2 Warp** | GammaTech HPFS-Optimizer styling: a **WarpCenter** strip, beveled WPS-gray window with a system-menu icon and deep-blue title bar, blue/teal HPFS map, and Optimize / Analyze / Exit buttons |
+  | **BeOS** | The signature yellow window tab, a **Deskbar** (blue *B* logo + clock) in the top-right corner, a teal desktop, and Defragment / Cancel buttons |
+
+  A sixth option, **Random**, picks a fresh theme on every defrag cycle. All chrome (desktops, taskbar/menu bar/Deskbar, window buttons) is drawn procedurally — no copyrighted screenshots are bundled.
+
+- **8 distinct block states** (Optimized / Used / System / Bad / Reading / Writing / Cleared / Free), re-mapped to each theme's palette. In the default MS-DOS theme each state has its own DOS-palette color:
 
   | Color | State |
   |---|---|
@@ -29,9 +45,10 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
   | Dim blue | Source cluster after move |
   | Dark blue | Free space |
 
-- **Live status line** with scrolling cluster address counter and elapsed time
-- **Progress bar** with percentage readout
-- **Monospace aesthetic** using Menlo throughout
+- **Optional hard-disk sounds** — a continuous platter hum plus seek "ticks" and arm-sweep "chirps" synthesised in real time and timed to the read/write head movements (`AVAudioEngine`). Toggle and volume live in the settings sheet
+- **Live status line** with scrolling cluster address counter and elapsed time, plus a **progress bar** with percentage readout
+- **Monospace aesthetic** using Menlo in the MS-DOS theme
+- **Configuration sheet** — pick the theme, enable sounds, and set the volume
 - **Preview image** shown in the macOS screen saver picker
 
 ---
@@ -45,20 +62,44 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 ## Installation
 
-### Option A — Download release
+### Option A — Build from source
+
+1. Open `MacDefrag.xcodeproj` in Xcode
+2. Build with `⌘B`
+3. Choose **Product → Show Build Folder in Finder** and open `Products/Debug`, or run in Terminal:
+
+```bash
+open ~/Library/Developer/Xcode/DerivedData/MacDefrag-*/Build/Products/Debug/MacDefrag.saver
+```
+
+4. Double-click `MacDefrag.saver` if it did not open already — macOS prompts you to install the screen saver, click **Install**
+
+### Option B — Download release
 
 Download `MacDefrag.saver.zip` from the [Releases](../../releases) page, unzip it and double-click `MacDefrag.saver`. macOS asks whether to install the screen saver — click **Install**.
 
 > **Note:** The current download is the older release with the classic blue DOS look only. The source code in this repository is newer (switchable themes, sounds, settings sheet); a matching release will follow.
 
-### Option B — Build from source
+---
 
-1. Open `MacDefrag.xcodeproj` in Xcode
-2. Choose **Product → Build** (`⌘B`)
-3. Choose **Product → Show Build Folder in Finder**, open `Products/Debug` and double-click `MacDefrag.saver`
-4. Click **Install** when macOS asks
+## Usage
 
-After installation, open **System Settings → Screen Saver** and select **MacDefrag**.
+After installation, open **System Settings → Screen Saver**, select **MacDefrag**, and enjoy.
+
+Click **Options…** (the settings sheet) to:
+
+- Choose a theme (MS-DOS, Windows 9x, Classic Mac OS, OS/2 Warp, BeOS, or Random)
+- Enable **hard-disk sounds**
+- Adjust the sound **volume**
+
+Settings are stored via `ScreenSaverDefaults` and applied on the next cycle.
+
+The animation runs through four phases automatically and loops indefinitely:
+
+1. **Scan** — reveals the cluster map block by block while cycling through filesystem paths
+2. **Analyze** — displays fragmentation statistics (blinking, classic style)
+3. **Defrag** — animates read/write heads moving clusters into contiguous order
+4. **Complete** — brief pause before the next cycle begins
 
 ---
 
@@ -66,6 +107,9 @@ After installation, open **System Settings → Screen Saver** and select **MacDe
 
 ```
 MacDefrag/
+├── README.md
+├── LICENSE
+├── MacDefrag_Preview.jpg   # Photo of the screen saver on a desk monitor
 ├── MacDefrag.xcodeproj
 └── MacDefrag/
     ├── MacDefragView.h     # ScreenSaverView subclass interface
@@ -74,6 +118,17 @@ MacDefrag/
     ├── thumbnail.png       # Picker thumbnail (90 × 58)
     └── thumbnail@2x.png    # Picker thumbnail, Retina (180 × 116)
 ```
+
+---
+
+## Technical Notes
+
+- Runs at **30 fps** via `ScreenSaverView`'s `animateOneFrame`
+- The fragmentation layout is regenerated on each `startAnimation` call using `arc4random` and sine waves — no two runs look identical
+- Bad clusters are scattered randomly at ~1.5% density
+- The defrag algorithm is a simple left-to-right compaction: the write head advances to the first free slot, the read head finds the next movable block, and they are swapped over three sub-frames (read → write → commit)
+- **Theming is fully decoupled from the simulation**: a single cluster model drives every theme, which only changes the chrome, palette, and (for MS-DOS) the rendering style. The DOS theme renders the grid as run-length-grouped attributed glyphs in a monospaced font; the GUI themes render colored squares inside theme-specific window chrome
+- **Audio** is generated by an `AVAudioSourceNode` render callback: a low platter hum + faint whine, with short filtered-noise "tick" voices (read/write) and a descending "seek" chirp triggered whenever the head jumps more than a row. Voices are added from the animation thread under an `os_unfair_lock`; the engine is only started for the full-screen saver (never the preview) and only when sounds are enabled
 
 ---
 
