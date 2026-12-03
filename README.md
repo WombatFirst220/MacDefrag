@@ -38,4 +38,45 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 ## Requirements
 
-- macOS 12 Monterey or later
+- macOS 26 or later
+- Xcode 26 or later (only to build from source)
+
+---
+
+## Installation
+
+### Option A — Download release
+
+Download `MacDefrag.saver.zip` from the [Releases](../../releases) page, unzip it and double-click `MacDefrag.saver`. macOS asks whether to install the screen saver — click **Install**.
+
+> **Note:** The current download is the older release with the classic blue DOS look only. The source code in this repository is newer (switchable themes, sounds, settings sheet); a matching release will follow.
+
+### Option B — Build from source
+
+1. Open `MacDefrag.xcodeproj` in Xcode
+2. Choose **Product → Build** (`⌘B`)
+3. Choose **Product → Show Build Folder in Finder**, open `Products/Debug` and double-click `MacDefrag.saver`
+4. Click **Install** when macOS asks
+
+After installation, open **System Settings → Screen Saver** and select **MacDefrag**.
+
+---
+
+## Project Structure
+
+```
+MacDefrag/
+├── MacDefrag.xcodeproj
+└── MacDefrag/
+    ├── MacDefragView.h     # ScreenSaverView subclass interface
+    ├── MacDefragView.m     # All animation logic and drawing
+    ├── MacDefrag.jpg       # Photo of the screen saver in action
+    ├── thumbnail.png       # Picker thumbnail (90 × 58)
+    └── thumbnail@2x.png    # Picker thumbnail, Retina (180 × 116)
+```
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE) for details.
