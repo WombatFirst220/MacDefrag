@@ -1,0 +1,57 @@
+# ── Xcode ────────────────────────────────────────────────────────────────────
+
+# User-specific settings
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+
+# Shared workspace data that shouldn't be committed
+*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+*.xcworkspace/xcshareddata/swiftpm/
+
+# Build artifacts
+build/
+DerivedData/
+*.o
+*.d
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+# ── Swift Package Manager ─────────────────────────────────────────────────────
+.build/
+.swiftpm/
+Package.resolved
+
+# ── CocoaPods ────────────────────────────────────────────────────────────────
+Pods/
+*.xcworkspace
+!default.xcworkspace
+
+# ── Carthage ─────────────────────────────────────────────────────────────────
+Carthage/Build/
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ── Editor ───────────────────────────────────────────────────────────────────
+*.swp
+*.swo
+*~
+.idea/
+
+# ── Local tooling ────────────────────────────────────────────────────────────
+.claude/
+
+# Release archives (published via GitHub Releases, not in the repo)
+*.saver.zip
