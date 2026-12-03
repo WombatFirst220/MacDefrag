@@ -72,7 +72,6 @@ No Xcode, no Terminal — just download and double-click.
 3. **Double-click `MacDefrag.saver`.** macOS asks whether to install the screen saver for **this user only** or for **all users** of this Mac. Pick one and click **Install**.
    The release is signed and notarized by Apple, so there is no “unidentified developer” warning.
 4. **Select it:** System Settings opens on its own (if not, open **Apple menu → System Settings**). Go to **Screen Saver** and click **MacDefrag** in the list.
-   On macOS 12 Monterey this is **System Preferences → Desktop & Screen Saver → Screen Saver**.
 
 That's it. To choose a theme or switch on the hard-disk sounds, see [Usage](#usage).
 
@@ -87,11 +86,11 @@ Download and double-click the new version exactly as above. macOS asks whether t
 1. Open **System Settings → Screen Saver**.
 2. Right-click (or Control-click) **MacDefrag** and choose **Delete “MacDefrag”**.
 
-If that menu item is missing (older macOS versions), delete the file by hand: in Finder choose **Go → Go to Folder…** and enter `~/Library/Screen Savers` (installed for you only) or `/Library/Screen Savers` (installed for all users), then move `MacDefrag.saver` to the Trash.
+If that menu item is missing, delete the file by hand: in Finder choose **Go → Go to Folder…** and enter `~/Library/Screen Savers` (installed for you only) or `/Library/Screen Savers` (installed for all users), then move `MacDefrag.saver` to the Trash.
 
 ### Building from source
 
-For developers. Requires Xcode 14 or later.
+For developers. Requires Xcode 26 or later.
 
 1. Open `MacDefrag.xcodeproj` in Xcode
 2. Build with `⌘B`
