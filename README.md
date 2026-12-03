@@ -87,9 +87,10 @@ MacDefrag/
 Requires the “Developer ID Application” certificate of team `28AS78GU5K` in the login keychain and an app-specific password for the Apple ID in `scripts/notarize.conf`.
 
 1. Set the new version in Xcode (target **MacDefrag → General → Version**, `MARKETING_VERSION`).
-2. Run `scripts/notarize.sh`. The password is read from the environment variable `NOTARY_PASSWORD` or from the keychain item named in `notarize.conf` — it is never stored in the repository.
+2. Run `scripts/notarize.sh`. Credentials come from the notarytool keychain profile named in `notarize.conf` (create it once with `xcrun notarytool store-credentials`), otherwise from the environment variable `NOTARY_PASSWORD` or the keychain item named in `notarize.conf` — the password is never stored in the repository.
    The script builds for Apple silicon and Intel, signs with hardened runtime, submits to Apple, staples the ticket and writes `build/release/MacDefrag.saver.zip`.
-3. On GitHub create a release with the tag `v<version>` (e.g. `v0.5`) and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download link above keeps working.
+3. Run `scripts/preview.sh`. It unpacks the ZIP like a download, checks that Gatekeeper accepts it as notarized, loads the screen saver and writes a snapshot of every theme (preview and full screen) to `build/preview/`. Nothing is installed and no sound plays. Look at the images.
+4. On GitHub create a release with the tag `v<version>` (e.g. `v0.5`) and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download link above keeps working.
 
 ---
 

@@ -20,11 +20,21 @@ SAVER="$DERIVED/Build/Products/Release/MacDefrag.saver"
 step() { print -P "\n%B==> $1%b" }
 fail() { print -u2 "Error: $1"; exit 1 }
 
-# ── Password (never printed) ────────────────────────────────────────────────
-PASSWORD="${NOTARY_PASSWORD:-${SIGNALBOX_SECRET_APPLE_DEVELOPER_PROGRAM_APP_SPECIFIC_PASSWORD:-}}"
-if [[ -z "$PASSWORD" ]]; then
-  PASSWORD="$(security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" -w 2>/dev/null)" \
-    || fail "No app-specific password found (env NOTARY_PASSWORD or keychain item \"$KEYCHAIN_SERVICE\")."
+# ── Credentials (password never printed) ────────────────────────────────────
+# Preferred: a notarytool keychain profile (created once with
+#   xcrun notarytool store-credentials "$NOTARY_PROFILE" --apple-id … --team-id …)
+# so the password never appears on a command line. Fallback: app-specific
+# password from the environment or the keychain item named in notarize.conf.
+NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+if [[ -n "$NOTARY_PROFILE" ]] && xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then
+  NOTARY_AUTH=(--keychain-profile "$NOTARY_PROFILE")
+else
+  PASSWORD="${NOTARY_PASSWORD:-${SIGNALBOX_SECRET_APPLE_DEVELOPER_PROGRAM_APP_SPECIFIC_PASSWORD:-}}"
+  if [[ -z "$PASSWORD" ]]; then
+    PASSWORD="$(security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" -w 2>/dev/null)" \
+      || fail "No credentials: set up keychain profile \"$NOTARY_PROFILE\", env NOTARY_PASSWORD or keychain item \"$KEYCHAIN_SERVICE\"."
+  fi
+  NOTARY_AUTH=(--apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$PASSWORD")
 fi
 
 # ── Signing identity: newest valid Developer ID Application cert of the team ─
@@ -73,13 +83,13 @@ step "Submitting to Apple for notarization (usually a few minutes)"
 SUBMIT_ZIP="$BUILD_DIR/submit.zip"
 ditto -c -k --keepParent "$SAVER" "$SUBMIT_ZIP"
 xcrun notarytool submit "$SUBMIT_ZIP" \
-  --apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$PASSWORD" \
+  "${NOTARY_AUTH[@]}" \
   --wait --output-format plist > "$BUILD_DIR/notary-result.plist"
 STATUS="$(/usr/libexec/PlistBuddy -c 'Print :status' "$BUILD_DIR/notary-result.plist")"
 SUB_ID="$(/usr/libexec/PlistBuddy -c 'Print :id' "$BUILD_DIR/notary-result.plist")"
 print "Submission $SUB_ID: $STATUS"
 if [[ "$STATUS" != "Accepted" ]]; then
-  xcrun notarytool log "$SUB_ID" --apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$PASSWORD" \
+  xcrun notarytool log "$SUB_ID" "${NOTARY_AUTH[@]}" \
     "$BUILD_DIR/notary-log.json" || true
   fail "Notarization was not accepted. See $BUILD_DIR/notary-log.json"
 fi
@@ -96,4 +106,4 @@ step "Packing $ZIP"
 ditto -c -k --keepParent "$SAVER" "$ZIP"
 shasum -a 256 "$ZIP"
 
-print -P "\n%BDone.%b Attach $ZIP to the GitHub release v$VERSION."
+print -P "\n%BDone.%b Check it with scripts/preview.sh, then attach $ZIP to the GitHub release v$VERSION."
