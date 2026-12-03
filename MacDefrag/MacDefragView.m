@@ -868,48 +868,97 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     }
 }
 
+// The cluster map fills its box completely: 80 × 35 cells, each cell as wide
+// as the box allows and as tall as the box needs (DOS text cells were taller
+// than wide, too). Solid blocks, the ▓ shade and the · dots are painted as
+// pixel-aligned rectangles so neighbouring rows join without hairline seams;
+// only the r / W / B markers are real glyphs, centred in their cell.
+#define DOS_MAP_MAX_ASPECT 3.0   // cell height ≤ 3 × width (tall screens)
+#define DOS_MAP_MIN_ASPECT 0.5   // cell height ≥ ½ × width (ultra-wide screens)
+
+- (NSColor *)dosShadeColorForCell:(CGFloat)cellW scale:(CGFloat)scale {
+    // ▓ "dark shade": a 2×2 dither with one background dot, like CP437 0xB2.
+    CGFloat p = MAX(1.0, floor(cellW * scale / 6.0)) / scale;
+    NSImage *img = [NSImage imageWithSize:NSMakeSize(p * 2, p * 2) flipped:NO
+                           drawingHandler:^BOOL(NSRect dst) {
+        [DOS_CYAN setFill];  NSRectFill(dst);
+        [DOS_BG setFill];    NSRectFill(NSMakeRect(0, 0, p, p));
+        return YES;
+    }];
+    return [NSColor colorWithPatternImage:img];
+}
+
 - (void)drawDOSGlyphMapInRect:(NSRect)r {
-    // Size a monospaced font so 80 columns × 35 rows fill the box.
-    CGFloat byW = r.size.width  / (GRID_COLS * 0.62);
-    CGFloat byH = r.size.height / (GRID_ROWS * 1.02);
-    CGFloat gs  = MAX(3.0, MIN(byW, byH));
-    if (!_glyphFont || fabs(_glyphSize - gs) > 0.4) {
+    CGFloat cellW = r.size.width  / GRID_COLS;
+    CGFloat cellH = r.size.height / GRID_ROWS;
+    if (cellH > cellW * DOS_MAP_MAX_ASPECT) cellH = cellW * DOS_MAP_MAX_ASPECT;
+    if (cellH < cellW * DOS_MAP_MIN_ASPECT) cellW = cellH / DOS_MAP_MIN_ASPECT;
+    CGFloat gridW = cellW * GRID_COLS, gridH = cellH * GRID_ROWS;
+    CGFloat x0  = r.origin.x + (r.size.width - gridW) / 2.0;
+    CGFloat top = r.origin.y + (r.size.height + gridH) / 2.0;
+
+    // Snap every cell edge to the device-pixel grid; neighbours share edges.
+    CGFloat scale = MAX(1.0, [self convertSizeToBacking:NSMakeSize(1, 1)].width);
+    CGFloat (^snap)(CGFloat) = ^CGFloat(CGFloat v) { return round(v * scale) / scale; };
+    CGFloat xs[GRID_COLS + 1], ys[GRID_ROWS + 1];
+    for (NSInteger c = 0; c <= GRID_COLS; c++) xs[c] = snap(x0 + c * cellW);
+    for (NSInteger w = 0; w <= GRID_ROWS; w++) ys[w] = snap(top - w * cellH);
+
+    // Marker font (r / W / B): as large as fits the cell at Menlo's proportions.
+    CGFloat gs = MAX(2.0, MIN(cellW / 0.62, cellH / 1.17));
+    if (!_glyphFont || fabs(_glyphSize - gs) > 0.25) {
         _glyphFont = [NSFont fontWithName:@"Menlo" size:gs]
                      ?: [NSFont monospacedSystemFontOfSize:gs weight:NSFontWeightRegular];
         _glyphSize = gs;
     }
+    CGFloat dot = MAX(1.0 / scale, snap(MIN(cellW, cellH) * 0.16));
 
-    NSMutableParagraphStyle *ps = [NSMutableParagraphStyle new];
-    ps.lineSpacing = 0; ps.maximumLineHeight = gs * 1.02; ps.minimumLineHeight = gs * 1.02;
-
-    NSMutableAttributedString *grid = [NSMutableAttributedString new];
-    unichar buf[GRID_COLS + 1];
+    NSBezierPath *shade = [NSBezierPath bezierPath];
     for (NSInteger row = 0; row < GRID_ROWS; row++) {
-        // Run-length group consecutive cells that share the same block state.
-        // Glyph and colour are a pure function of the state, so equal states
-        // render identically — group by state, never by NSColor identity.
+        CGFloat yb = ys[row + 1], yt = ys[row];
         NSInteger col = 0;
         while (col < GRID_COLS) {
             uint8_t st = _blocks[row*GRID_COLS+col];
+            NSInteger runLen = 1;
+            while (col + runLen < GRID_COLS && _blocks[row*GRID_COLS+col+runLen] == st) runLen++;
+
             unichar gc; NSColor *gcol;
             [self dosGlyphForState:(BlockState)st out:&gc color:&gcol];
-            NSInteger runLen = 0;
-            while (col + runLen < GRID_COLS && _blocks[row*GRID_COLS+col+runLen] == st) {
-                buf[runLen] = gc; runLen++;
+            NSRect run = NSMakeRect(xs[col], yb, xs[col + runLen] - xs[col], yt - yb);
+            if (gc == 0x2588) {                       // █ solid block
+                [gcol setFill];
+                NSRectFill(run);
+            } else if (gc == 0x2593) {                // ▓ shade (filled below)
+                [shade appendBezierPathWithRect:run];
+            } else if (gc == 0x00B7) {                // · centred dot
+                [gcol setFill];
+                for (NSInteger c = col; c < col + runLen; c++) {
+                    CGFloat cx = snap((xs[c] + xs[c + 1] - dot) / 2.0);
+                    CGFloat cy = snap((yb + yt - dot) / 2.0);
+                    NSRectFill(NSMakeRect(cx, cy, dot, dot));
+                }
+            } else {                                  // r / W / B marker
+                NSDictionary *a = @{ NSFontAttributeName: _glyphFont,
+                                     NSForegroundColorAttributeName: gcol };
+                NSString *g = [NSString stringWithCharacters:&gc length:1];
+                NSSize gsz = [g sizeWithAttributes:a];
+                CGFloat baseOff = -_glyphFont.descender + _glyphFont.capHeight / 2.0;
+                for (NSInteger c = col; c < col + runLen; c++) {
+                    CGFloat gx = (xs[c] + xs[c + 1] - gsz.width) / 2.0;
+                    CGFloat gy = (yb + yt) / 2.0 - baseOff;
+                    [g drawAtPoint:NSMakePoint(gx, gy) withAttributes:a];
+                }
             }
-            NSString *s = [NSString stringWithCharacters:buf length:runLen];
-            [grid appendAttributedString:[[NSAttributedString alloc] initWithString:s attributes:@{
-                NSFontAttributeName: _glyphFont,
-                NSForegroundColorAttributeName: gcol,
-                NSParagraphStyleAttributeName: ps }]];
             col += runLen;
         }
-        if (row < GRID_ROWS - 1) {
-            [grid appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n" attributes:@{
-                NSFontAttributeName: _glyphFont, NSParagraphStyleAttributeName: ps }]];
-        }
     }
-    [grid drawInRect:r];
+    if (!shade.isEmpty) {
+        [NSGraphicsContext saveGraphicsState];
+        [[NSGraphicsContext currentContext] setPatternPhase:NSMakePoint(xs[0], ys[GRID_ROWS])];
+        [[self dosShadeColorForCell:cellW scale:scale] setFill];
+        [shade fill];
+        [NSGraphicsContext restoreGraphicsState];
+    }
 }
 
 - (void)drawDOSStatusInRect:(NSRect)r {

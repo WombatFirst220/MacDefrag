@@ -1,6 +1,6 @@
 // Loads a built MacDefrag.saver bundle the same way the screen saver host does,
 // runs its animation for a while and writes PNG snapshots — one per theme, both
-// for the small System-Settings preview and for a full-screen view.
+// for the small System-Settings preview and for full-screen views (16:10 and 16:9).
 //
 // Usage: SaverPreview <path/to/MacDefrag.saver> <output-dir>
 // Sound is never started: startAnimation is not called, frames are driven by
@@ -30,7 +30,8 @@ _ = NSApplication.shared
 let themes = ["dos", "win9x", "macos", "os2", "beos"]
 let sizes: [(name: String, size: NSSize, preview: Bool, frames: Int)] = [
     ("preview", NSSize(width: 296, height: 184), true, 150),
-    ("fullscreen", NSSize(width: 1440, height: 900), false, 150),
+    ("fullscreen", NSSize(width: 1440, height: 900), false, 150),   // 16:10 Mac display
+    ("widescreen", NSSize(width: 1920, height: 1080), false, 150),  // 16:9 external display
 ]
 
 var failures = 0
