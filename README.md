@@ -48,7 +48,7 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 - **Optional hard-disk sounds** — a continuous platter hum plus seek "ticks" and arm-sweep "chirps" synthesised in real time and timed to the read/write head movements (`AVAudioEngine`). Toggle and volume live in the settings sheet
 - **Live status line** with scrolling cluster address counter and elapsed time, plus a **progress bar** with percentage readout
 - **Monospace aesthetic** using Menlo in the MS-DOS theme
-- **Configuration sheet** — pick the theme, enable sounds, and set the volume
+- **Configuration sheet** — pick the theme, enable sounds, and set the volume; shows the installed version
 - **Preview image** shown in the macOS screen saver picker
 
 ---
@@ -80,7 +80,7 @@ Download [`MacDefrag.saver.zip`](../../releases/latest/download/MacDefrag.saver.
 
 The release is signed with a Developer ID certificate and notarized by Apple, so macOS installs it without the “unidentified developer” warning — also offline.
 
-> **Note:** Version 0.5 uses the bundle identifier `de.johannesehrlich.MacDefrag`. If you used an older build, choose your theme and sound settings once again.
+> **Note:** Version 0.5.0 uses the bundle identifier `de.johannesehrlich.MacDefrag`. If you used an older build, choose your theme and sound settings once again.
 
 ---
 
@@ -111,14 +111,17 @@ The animation runs through four phases automatically and loops indefinitely:
 MacDefrag/
 ├── README.md
 ├── LICENSE
+├── CHANGELOG.md            # What changed in each version (Keep a Changelog)
 ├── MacDefrag_Preview.jpg   # Photo of the screen saver on a desk monitor
 ├── MacDefrag.xcodeproj
 ├── docs/
 │   └── Recherche-DOS-Programme.md  # Research (German): classic DOS programs as ideas for new themes
 ├── scripts/
+│   ├── bump-version.sh     # Set a new version: Xcode version, build number, changelog
+│   ├── release-notes.sh    # Print the changelog entry of a version
 │   ├── notarize.sh         # Build, sign, notarize and staple a release ZIP
 │   ├── notarize.conf       # Apple ID and team ID for notarize.sh (no secrets)
-│   ├── preview.sh          # Smoke test: Gatekeeper check + render every theme to PNG
+│   ├── preview.sh          # Smoke test: Gatekeeper check + render every theme and the settings sheet to PNG
 │   └── preview/            # Small host program used by preview.sh
 └── MacDefrag/
     ├── MacDefragView.h     # ScreenSaverView subclass interface
@@ -151,11 +154,14 @@ MacDefrag/
 
 Requires the “Developer ID Application” certificate of team `28AS78GU5K` in the login keychain and an app-specific password for the Apple ID in `scripts/notarize.conf`.
 
-1. Set the new version in Xcode (target **MacDefrag → General → Version**, `MARKETING_VERSION`).
-2. Run `scripts/notarize.sh`. Credentials come from the notarytool keychain profile named in `notarize.conf` (create it once with `xcrun notarytool store-credentials`), otherwise from the environment variable `NOTARY_PASSWORD` or the keychain item named in `notarize.conf` — the password is never stored in the repository.
-   The script builds for Apple silicon and Intel, signs with hardened runtime, submits to Apple, staples the ticket and writes `build/release/MacDefrag.saver.zip`.
-3. Run `scripts/preview.sh`. It unpacks the ZIP like a download, checks that Gatekeeper accepts it as notarized, loads the screen saver and writes a snapshot of every theme (preview and full screen) to `build/preview/`. Nothing is installed and no sound plays. Look at the images.
-4. On GitHub create a release with the tag `v<version>` (e.g. `v0.5`) and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download link above keeps working.
+Versions have three parts, `MAJOR.MINOR.PATCH` (e.g. `0.6.0`, `0.6.1`); release tags are `v` plus the version (e.g. `v0.6.0`). Every version has an entry in [`CHANGELOG.md`](CHANGELOG.md), which follows [Keep a Changelog](https://keepachangelog.com/). The version is shown in the settings sheet and in the Finder’s *Get Info* window of `MacDefrag.saver`.
+
+1. While working, note every user-visible change under `## [Unreleased]` in `CHANGELOG.md` (headings `### Added`, `### Changed`, `### Fixed`, `### Removed`).
+2. Run `scripts/bump-version.sh <version>` — e.g. `scripts/bump-version.sh 0.6.0`, or `patch` / `minor` / `major` to count up from the current version. In one step it sets the version in the Xcode project (`MARKETING_VERSION`), raises the build number (`CURRENT_PROJECT_VERSION`) by one, and turns the Unreleased notes into `## [<version>] - <today>`. It refuses malformed or lower version numbers and an empty Unreleased section. Don’t change the version by hand in Xcode. Review with `git diff` and commit.
+3. Run `scripts/notarize.sh`. It first checks that the project version has an entry in `CHANGELOG.md` and stops with a hint if not. Credentials come from the notarytool keychain profile named in `notarize.conf` (create it once with `xcrun notarytool store-credentials`), otherwise from the environment variable `NOTARY_PASSWORD` or the keychain item named in `notarize.conf` — the password is never stored in the repository.
+   The script builds for Apple silicon and Intel, signs with hardened runtime, submits to Apple, staples the ticket, writes `build/release/MacDefrag.saver.zip` and finally prints the release notes for this version. `scripts/release-notes.sh [version]` prints them again at any time.
+4. Run `scripts/preview.sh`. It unpacks the ZIP like a download, checks that Gatekeeper accepts it as notarized, loads the screen saver and writes a snapshot of every theme (preview and full screen) and of the settings sheet to `build/preview/`. Nothing is installed and no sound plays. Look at the images.
+5. On GitHub create a release with the tag `v<version>` (e.g. `v0.5.0`), paste the release notes from step 3 and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download link above keeps working.
 
 ---
 
