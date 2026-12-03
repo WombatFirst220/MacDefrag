@@ -32,6 +32,7 @@ Package.resolved
 Pods/
 *.xcworkspace
 !default.xcworkspace
+!*.xcodeproj/project.xcworkspace
 
 # ── Carthage ─────────────────────────────────────────────────────────────────
 Carthage/Build/

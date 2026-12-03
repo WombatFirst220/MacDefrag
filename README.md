@@ -70,7 +70,9 @@ MacDefrag/
 └── MacDefrag/
     ├── MacDefragView.h     # ScreenSaverView subclass interface
     ├── MacDefragView.m     # All animation logic and drawing
-    └── MacDefrag.jpg       # Preview image for the screen saver picker
+    ├── MacDefrag.jpg       # Photo of the screen saver in action
+    ├── thumbnail.png       # Picker thumbnail (90 × 58)
+    └── thumbnail@2x.png    # Picker thumbnail, Retina (180 × 116)
 ```
 
 ---
