@@ -55,8 +55,8 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 ## Requirements
 
-- macOS 12 Monterey or later
-- Xcode 14 or later (to build from source)
+- macOS 26 Tahoe or later
+- Xcode 26 or later (to build from source)
 
 ---
 
