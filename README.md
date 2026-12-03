@@ -47,9 +47,11 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 ### Option A — Download release
 
-Download `MacDefrag.saver.zip` from the [Releases](../../releases) page, unzip it and double-click `MacDefrag.saver`. macOS asks whether to install the screen saver — click **Install**.
+Download [`MacDefrag.saver.zip`](../../releases/latest/download/MacDefrag.saver.zip) from the [Releases](../../releases) page, unzip it and double-click `MacDefrag.saver`. macOS asks whether to install the screen saver — click **Install**.
 
-> **Note:** The current download is the older release with the classic blue DOS look only. The source code in this repository is newer (switchable themes, sounds, settings sheet); a matching release will follow.
+The release is signed with a Developer ID certificate and notarized by Apple, so macOS installs it without the “unidentified developer” warning — also offline.
+
+> **Note:** Version 0.5 uses the bundle identifier `de.johannesehrlich.MacDefrag`. If you used an older build, choose your theme and sound settings once again.
 
 ### Option B — Build from source
 
@@ -67,6 +69,11 @@ After installation, open **System Settings → Screen Saver** and select **MacDe
 ```
 MacDefrag/
 ├── MacDefrag.xcodeproj
+├── scripts/
+│   ├── notarize.sh         # Build, sign, notarize and staple a release ZIP
+│   ├── notarize.conf       # Apple ID and team ID for notarize.sh (no secrets)
+│   ├── preview.sh          # Smoke test: Gatekeeper check + render every theme to PNG
+│   └── preview/            # Small host program used by preview.sh
 └── MacDefrag/
     ├── MacDefragView.h     # ScreenSaverView subclass interface
     ├── MacDefragView.m     # All animation logic and drawing
@@ -74,6 +81,18 @@ MacDefrag/
     ├── thumbnail.png       # Picker thumbnail (90 × 58)
     └── thumbnail@2x.png    # Picker thumbnail, Retina (180 × 116)
 ```
+
+---
+
+## Publishing a release
+
+Requires the “Developer ID Application” certificate of team `28AS78GU5K` in the login keychain and an app-specific password for the Apple ID in `scripts/notarize.conf`.
+
+1. Set the new version in Xcode (target **MacDefrag → General → Version**, `MARKETING_VERSION`).
+2. Run `scripts/notarize.sh`. Credentials come from the notarytool keychain profile named in `notarize.conf` (create it once with `xcrun notarytool store-credentials`), otherwise from the environment variable `NOTARY_PASSWORD` or the keychain item named in `notarize.conf` — the password is never stored in the repository.
+   The script builds for Apple silicon and Intel, signs with hardened runtime, submits to Apple, staples the ticket and writes `build/release/MacDefrag.saver.zip`.
+3. Run `scripts/preview.sh`. It unpacks the ZIP like a download, checks that Gatekeeper accepts it as notarized, loads the screen saver and writes a snapshot of every theme (preview and full screen) to `build/preview/`. Nothing is installed and no sound plays. Look at the images.
+4. On GitHub create a release with the tag `v<version>` (e.g. `v0.5`) and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download link above keeps working.
 
 ---
 

@@ -348,7 +348,7 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
 
 - (ScreenSaverDefaults *)defaults {
     NSString *ident = [[NSBundle bundleForClass:[self class]] bundleIdentifier]
-                      ?: @"JohannesEhrlich.MacDefrag";
+                      ?: @"de.johannesehrlich.MacDefrag";
     ScreenSaverDefaults *d = [ScreenSaverDefaults defaultsForModuleWithName:ident];
     [d registerDefaults:@{ kKeyTheme:  @(MacDefragThemeDOS),
                            kKeySound:  @NO,
