@@ -79,7 +79,7 @@ That's it. To choose a theme or switch on the hard-disk sounds, see [Usage](#usa
 
 ### Updating to a new version
 
-Download and double-click the new version exactly as above. macOS asks whether to replace the installed one — click **Replace**. If the old version still shows up afterwards, see [Troubleshooting](#after-an-update-the-old-version-keeps-running).
+Download and double-click the new version exactly as above. macOS asks whether to replace the installed one — click **Replace**. To check which version is installed, click **Options…** — the version number is shown at the top right of the settings sheet. If the old version still shows up afterwards, see [Troubleshooting](#after-an-update-the-old-version-keeps-running).
 
 ### Uninstalling
 

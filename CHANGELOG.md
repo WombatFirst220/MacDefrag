@@ -25,5 +25,5 @@ section into the next version when a release is prepared.
 ### Changed
 
 - New bundle identifier `de.johannesehrlich.MacDefrag`. Settings from older builds have to be chosen once again.
-- README merged and updated (requirements: macOS 26 Tahoe, Xcode 26).
+- README merged and updated (requirements: macOS 26 Tahoe, Xcode 26), with a step-by-step installation guide and a troubleshooting section.
 - Version numbers have three parts (`0.5.0` instead of `0.5`); release tags are named `v0.5.0`.
