@@ -4,6 +4,8 @@ A macOS screen saver that recreates the nostalgic disk-defragmentation experienc
 
 ![Preview](MacDefrag/MacDefrag.jpg)
 
+**[⬇ Download the latest version](https://github.com/WombatFirst220/MacDefrag/releases/latest/download/MacDefrag.saver.zip)** · [How to install](#installation) · [Troubleshooting](#troubleshooting)
+
 ---
 
 It does not make your SSD faster. It does not fix your filesystem. It does not improve your productivity.
@@ -62,7 +64,33 @@ Perfect for retro-PC fans, old-school nerds, or anyone who thinks “watching co
 
 ## Installation
 
-### Option A — Build from source
+No Xcode, no Terminal — just download and double-click.
+
+1. **Download** the latest version: [**MacDefrag.saver.zip**](https://github.com/WombatFirst220/MacDefrag/releases/latest/download/MacDefrag.saver.zip)
+   (or pick it from the [Releases page](https://github.com/WombatFirst220/MacDefrag/releases/latest) under **Assets**).
+2. **Unzip** it: double-click `MacDefrag.saver.zip` in your *Downloads* folder. Safari usually does this for you — you then already see `MacDefrag.saver`.
+3. **Double-click `MacDefrag.saver`.** macOS asks whether to install the screen saver for **this user only** or for **all users** of this Mac. Pick one and click **Install**.
+   The release is signed and notarized by Apple, so there is no “unidentified developer” warning.
+4. **Select it:** System Settings opens on its own (if not, open **Apple menu → System Settings**). Go to **Screen Saver** and click **MacDefrag** in the list.
+
+That's it. To choose a theme or switch on the hard-disk sounds, see [Usage](#usage).
+
+> **Note:** Version 0.5.0 uses the bundle identifier `de.johannesehrlich.MacDefrag`. If you used an older build, choose your theme and sound settings once again.
+
+### Updating to a new version
+
+Download and double-click the new version exactly as above. macOS asks whether to replace the installed one — click **Replace**. If the old version still shows up afterwards, see [Troubleshooting](#after-an-update-the-old-version-keeps-running).
+
+### Uninstalling
+
+1. Open **System Settings → Screen Saver**.
+2. Right-click (or Control-click) **MacDefrag** and choose **Delete “MacDefrag”**.
+
+If that menu item is missing, delete the file by hand: in Finder choose **Go → Go to Folder…** and enter `~/Library/Screen Savers` (installed for you only) or `/Library/Screen Savers` (installed for all users), then move `MacDefrag.saver` to the Trash.
+
+### Building from source
+
+For developers. Requires Xcode 26 or later.
 
 1. Open `MacDefrag.xcodeproj` in Xcode
 2. Build with `⌘B`
@@ -74,19 +102,11 @@ open ~/Library/Developer/Xcode/DerivedData/MacDefrag-*/Build/Products/Debug/MacD
 
 4. macOS prompts you to install the screen saver — click **Install**
 
-### Option B — Download release
-
-Download [`MacDefrag.saver.zip`](../../releases/latest/download/MacDefrag.saver.zip) from the [Releases](../../releases) page, unzip it and double-click `MacDefrag.saver`. macOS asks whether to install the screen saver — click **Install**.
-
-The release is signed with a Developer ID certificate and notarized by Apple, so macOS installs it without the “unidentified developer” warning — also offline.
-
-> **Note:** Version 0.5.0 uses the bundle identifier `de.johannesehrlich.MacDefrag`. If you used an older build, choose your theme and sound settings once again.
-
 ---
 
 ## Usage
 
-After installation, open **System Settings → Screen Saver**, select **MacDefrag**, and enjoy.
+After [installation](#installation), open **System Settings → Screen Saver**, select **MacDefrag**, and enjoy.
 
 Click **Options…** (the settings sheet) to:
 
@@ -102,6 +122,76 @@ The animation runs through four phases automatically and loops indefinitely:
 2. **Analyze** — displays fragmentation statistics (blinking, classic style)
 3. **Defrag** — animates read/write heads moving clusters into contiguous order
 4. **Complete** — brief pause before the next cycle begins
+
+---
+
+## Troubleshooting
+
+### MacDefrag doesn't appear in the screen saver list
+
+**What happens:** You installed MacDefrag, but it isn't listed under **System Settings → Screen Saver**.
+
+**What to do:**
+
+1. **Check your macOS version.** MacDefrag needs **macOS 26 Tahoe or later**. Choose **Apple menu → About This Mac**. On an older macOS, the screen saver is not listed at all.
+2. **Scroll down in the list.** Screen savers that don't come from Apple are listed further down, in the **Other** group.
+3. **Check that the file is installed.** In Finder choose **Go → Go to Folder…** and enter `~/Library/Screen Savers` (installed for you only), then `/Library/Screen Savers` (installed for all users). `MacDefrag.saver` must be in one of them. If not, repeat the [installation](#installation).
+4. **Quit System Settings and open it again.** System Settings only reads the list when it opens.
+5. If it still isn't there, log out and back in.
+
+### macOS blocks MacDefrag
+
+**What happens:** macOS says MacDefrag “can't be opened because Apple cannot check it for malicious software”, that it comes from an “unidentified developer”, or that it “is damaged and can't be opened”.
+
+**What to do:**
+
+- **Use the official download.** The [release ZIP](https://github.com/WombatFirst220/MacDefrag/releases/latest/download/MacDefrag.saver.zip) is signed and notarized by Apple, so this warning should not appear. If it does, delete your copy, download it again from the [Releases page](https://github.com/WombatFirst220/MacDefrag/releases/latest) and install it as described under [Installation](#installation). Copies from other sources may have been altered.
+- **For a copy you built yourself or got from someone else:**
+  1. Double-click `MacDefrag.saver` once and close the warning with **Done**.
+  2. Open **Apple menu → System Settings → Privacy & Security**.
+  3. Scroll down to **Security**. Next to the message about `MacDefrag.saver`, click **Open Anyway** and confirm with your password or Touch ID.
+  4. Double-click `MacDefrag.saver` again and click **Install**.
+
+  The **Open Anyway** button is only shown for about an hour after the warning. If it's gone, double-click the file again.
+
+### After an update the old version keeps running
+
+**What happens:** You installed a new version, but the screen saver still looks like the old one, or changed settings (theme, sounds, volume) don't take effect.
+
+**Why:** macOS keeps the screen saver loaded in a background process called `legacyScreenSaver`, even after System Settings is closed. The new version is only used once that process starts again.
+
+**What to do:**
+
+1. Quit System Settings.
+2. Open **Activity Monitor** (in *Applications → Utilities*, or search for it with Spotlight, `⌘ Space`).
+3. Type `legacyScreenSaver` into the search field at the top right.
+4. Select each entry found, click the **✕** button in the toolbar and choose **Force Quit**. This is safe — macOS starts the process again when it's needed.
+5. Open **System Settings → Screen Saver** again and select **MacDefrag**.
+
+Alternatively, simply log out and back in, or restart the Mac.
+
+### MacDefrag appears twice in the list
+
+**What happens:** The list shows **MacDefrag** two times.
+
+**Why:** One copy is installed for you only and another one for all users.
+
+**What to do:** Delete one of them as described under [Uninstalling](#uninstalling) — usually the older one — then quit System Settings and open it again. Deleting the copy in `/Library/Screen Savers` asks for an administrator password.
+
+### No sound
+
+**What happens:** You don't hear the hard-disk sounds.
+
+**What to do:**
+
+- **Sound only plays in full screen.** The small preview in **System Settings → Screen Saver** is intentionally always silent, so it doesn't make noise while you're browsing the settings. To hear it, wait for the screen saver to start, or click **Options…** and then **Test Saver…** to start it in full screen right away.
+- **Switch the sounds on.** Click **Options…**, tick **Play hard-disk sounds**, move the **Volume** slider up and click **OK**. Sounds are off by default.
+- **Check the Mac's volume** and that the right output (speakers or headphones) is selected in the menu bar or under **System Settings → Sound**.
+- If you just changed the setting and it still is silent, see [After an update the old version keeps running](#after-an-update-the-old-version-keeps-running) — the same steps make new settings take effect.
+
+### Removing MacDefrag
+
+See [Uninstalling](#uninstalling).
 
 ---
 
@@ -161,7 +251,7 @@ Versions have three parts, `MAJOR.MINOR.PATCH` (e.g. `0.6.0`, `0.6.1`); release 
 3. Run `scripts/notarize.sh`. It first checks that the project version has an entry in `CHANGELOG.md` and stops with a hint if not. Credentials come from the notarytool keychain profile named in `notarize.conf` (create it once with `xcrun notarytool store-credentials`), otherwise from the environment variable `NOTARY_PASSWORD` or the keychain item named in `notarize.conf` — the password is never stored in the repository.
    The script builds for Apple silicon and Intel, signs with hardened runtime, submits to Apple, staples the ticket, writes `build/release/MacDefrag.saver.zip` and finally prints the release notes for this version. `scripts/release-notes.sh [version]` prints them again at any time.
 4. Run `scripts/preview.sh`. It unpacks the ZIP like a download, checks that Gatekeeper accepts it as notarized, loads the screen saver and writes a snapshot of every theme (preview and full screen) and of the settings sheet to `build/preview/`. Nothing is installed and no sound plays. Look at the images.
-5. On GitHub create a release with the tag `v<version>` (e.g. `v0.5.0`), paste the release notes from step 3 and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download link above keeps working.
+5. On GitHub create a release with the tag `v<version>` (e.g. `v0.5.0`), paste the release notes from step 3 and attach `build/release/MacDefrag.saver.zip` under exactly that name, so the download links in this README keep working (they always point to the latest release).
 
 ---
 
