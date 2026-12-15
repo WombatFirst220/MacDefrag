@@ -142,6 +142,8 @@ Jeder Favorit kann ein eigenes Bau-Vorhaben werden.
 - **Rechte:** Award Software gehört seit 1998 zu Phoenix Technologies; der Name Award wird nicht
   mehr genutzt. Risiko **gering**. Das Energy-Star-Logo ist eine Marke der US-Umweltbehörde und
   sollte **nicht** nachgezeichnet werden.
+- **Umgesetzt** (V-1309): als Startbildschirm vor dem ersten Durchlauf im DOS-, Windows-9x- und
+  OS/2-Look – mit erfundenem BIOS-Namen und eigenem Emblem statt Award und Energy Star.
 
 ### 9. McAfee SCAN / VirusScan für DOS
 
