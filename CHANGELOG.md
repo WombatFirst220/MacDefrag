@@ -9,6 +9,11 @@ section into the next version when a release is prepared.
 
 ## [Unreleased]
 
+### Changed
+
+- MS-DOS theme: the cluster map now fills its whole box (no empty strip at the bottom or right, also in the small preview), and its blocks join without thin lines between the rows.
+- `scripts/preview.sh` also renders every theme at 16:9 widescreen size.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added
