@@ -9,6 +9,11 @@ section into the next version when a release is prepared.
 
 ## [Unreleased]
 
+### Added
+
+- BIOS boot screen: when the screen saver starts with the MS-DOS, Windows 9x or OS/2 theme, a short made-up PC power-on screen with memory test and drive detection plays first; with sounds on it ends with a speaker beep. New option **Show boot screen** (on by default).
+- `scripts/preview.sh` also renders the boot screen and checks when it appears.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

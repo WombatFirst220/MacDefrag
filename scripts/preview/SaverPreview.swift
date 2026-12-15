@@ -4,7 +4,8 @@
 //
 // Usage: SaverPreview <path/to/MacDefrag.saver> <output-dir>
 // Sound is never started: startAnimation is not called, frames are driven by
-// calling animateOneFrame directly.
+// calling animateOneFrame directly. Because of that the theme snapshots always
+// show the cluster map; the boot screen gets its own snapshots (boot-*.png).
 
 import AppKit
 import ScreenSaver
@@ -51,6 +52,62 @@ for (themeIndex, theme) in themes.enumerated() {
         try rep.representation(using: .png, properties: [:])!.write(to: file)
         print("ok   \(theme)/\(s.name) → \(file.lastPathComponent)")
     }
+}
+
+// Boot screen (V-1309). The theme snapshots above never call startAnimation,
+// so they always show the map. Here the boot screen is started directly and
+// checked: which themes/views get it, what it looks like, and that it hands
+// over to the scan exactly once.
+let phaseScan = 0, phaseBoot = 4
+let bootThemes: Set<String> = ["dos", "win9x", "os2"]
+func phase(_ v: ScreenSaverView) -> Int { (v.value(forKey: "phase") as? Int) ?? -1 }
+func wantsBoot(_ v: ScreenSaverView) -> Bool { (v.value(forKey: "wantsBootScreen") as? Bool) ?? false }
+func check(_ ok: Bool, _ what: String) {
+    if ok { print("ok   \(what)") } else { print("FAIL \(what)"); failures += 1 }
+}
+
+for (themeIndex, theme) in themes.enumerated() {
+    for s in sizes {
+        guard let view = cls.init(frame: NSRect(origin: .zero, size: s.size), isPreview: s.preview) else { continue }
+        view.setValue(themeIndex, forKey: "themeSetting")
+        view.perform(NSSelectorFromString("resolveTheme"))
+        view.setValue(true, forKey: "bootEnabled")
+        let expected = !s.preview && bootThemes.contains(theme)
+        check(wantsBoot(view) == expected, "boot \(theme)/\(s.name): boot screen \(expected ? "on" : "off")")
+        view.setValue(false, forKey: "bootEnabled")
+        check(!wantsBoot(view), "boot \(theme)/\(s.name): off when switched off in the options")
+    }
+}
+
+for theme in themes where bootThemes.contains(theme) {
+    let themeIndex = themes.firstIndex(of: theme)!
+    guard let view = cls.init(frame: NSRect(x: 0, y: 0, width: 1440, height: 900), isPreview: false) else { continue }
+    view.setValue(themeIndex, forKey: "themeSetting")
+    view.perform(NSSelectorFromString("resolveTheme"))
+    view.perform(NSSelectorFromString("beginBootScreen"))
+    check(phase(view) == phaseBoot, "boot \(theme): starts with the boot screen")
+    // Two snapshots: memory test counting, and everything detected.
+    for (frames, label) in [(30, "memtest"), (90, "")] {
+        while (view.value(forKey: "phaseFrames") as? Int ?? 0) < frames { view.animateOneFrame() }
+        if let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: rep)
+            let name = label.isEmpty ? "boot-\(theme).png" : "boot-\(theme)-\(label).png"
+            try rep.representation(using: .png, properties: [:])!.write(to: outDir.appendingPathComponent(name))
+            print("ok   boot \(theme) → \(name)")
+        }
+    }
+    var frames = 0
+    while phase(view) == phaseBoot && frames < 300 { view.animateOneFrame(); frames += 1 }
+    check(phase(view) == phaseScan, "boot \(theme): hands over to the scan after a few seconds")
+    // Run a whole defrag cycle and into the next one: no second boot screen.
+    var sawBootAgain = false, sawScanAgain = false, left = false
+    for _ in 0..<20000 {
+        view.animateOneFrame()
+        let p = phase(view)
+        if p == phaseBoot { sawBootAgain = true }
+        if p != phaseScan { left = true } else if left { sawScanAgain = true; break }
+    }
+    check(sawScanAgain && !sawBootAgain, "boot \(theme): next cycle starts with the scan, no second boot screen")
 }
 
 // The options sheet must build as well.

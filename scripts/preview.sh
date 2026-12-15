@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Smoke test for a release: unpack the release ZIP like a user would, check
 # Gatekeeper accepts it, then load the screen saver and render every theme
-# (System-Settings preview size and full screen) and the settings sheet to PNG files.
+# (System-Settings preview size and full screen), the boot screen and the settings
+# sheet to PNG files, and check when the boot screen appears.
 #
 # Usage:  scripts/preview.sh [path/to/MacDefrag.saver.zip]
 #         (default: build/release/MacDefrag.saver.zip from notarize.sh)

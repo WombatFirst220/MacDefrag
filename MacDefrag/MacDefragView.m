@@ -39,6 +39,7 @@ typedef NS_ENUM(NSInteger, DefragPhase) {
     DefragPhaseAnalyze  = 1,
     DefragPhaseDefrag   = 2,
     DefragPhaseComplete = 3,
+    DefragPhaseBoot     = 4,  // BIOS power-on screen, once before the first scan
 };
 
 // Available skins. Keep MacDefragThemeRandom last; everything below it is a
@@ -57,6 +58,7 @@ typedef NS_ENUM(NSInteger, MacDefragTheme) {
 static NSString *const kKeyTheme   = @"Theme";
 static NSString *const kKeySound   = @"SoundEnabled";
 static NSString *const kKeyVolume  = @"Volume";
+static NSString *const kKeyBoot    = @"BootScreenEnabled";
 
 // Audio "voice" types, triggered from the animation.
 typedef NS_ENUM(int, MDClickType) {
@@ -64,6 +66,7 @@ typedef NS_ENUM(int, MDClickType) {
     MDClickWrite = 1,  // short head tick while writing
     MDClickSeek  = 2,  // longer seek "chirp" when the head jumps far
     MDClickScan  = 3,  // faint tick during the scan sweep
+    MDClickBeep  = 4,  // PC-speaker POST beep at the end of the boot screen
 };
 
 // ===========================================================================
@@ -88,6 +91,9 @@ typedef struct {
 // background once the animating view stops or is deallocated.
 @interface MacDefragAudio : NSObject
 @property (nonatomic) float volume;
+// Platter hum / whine on or off. Switching it on ramps the hum up like a
+// drive spinning up; while the boot screen runs it is off.
+@property (nonatomic) BOOL ambient;
 + (instancetype)shared;
 - (void)startWithVolume:(float)volume;
 - (void)stop;
@@ -101,6 +107,7 @@ typedef struct {
     double             _humPhase;
     double             _whinePhase;
     double             _lfoPhase;
+    double             _ambientGain;   // 0…1, eased towards `ambient`
     uint32_t           _rng;
     os_unfair_lock     _lock;
     MDVoice            _voices[MD_MAX_VOICES];
@@ -120,6 +127,7 @@ typedef struct {
         _rng = 0x9e3779b9u;
         _volume = 0.5f;
         _sr = 44100.0;
+        _ambient = YES;
     }
     return self;
 }
@@ -135,6 +143,7 @@ static inline float md_noise(uint32_t *s) {
 - (void)startWithVolume:(float)volume {
     self.volume = volume;
     if (_running) return;       // already playing — just update the volume above
+    _ambientGain = _ambient ? 1.0 : 0.0;   // no spin-up ramp unless booting
     @try {
         _engine = [[AVAudioEngine alloc] init];
         AVAudioFormat *fmt = [_engine.outputNode outputFormatForBus:0];
@@ -203,6 +212,7 @@ static inline float md_noise(uint32_t *s) {
                 case MDClickWrite: _voices[i].freq = 1250.0; break;
                 case MDClickScan:  _voices[i].freq = 3000.0; break;
                 case MDClickSeek:  _voices[i].freq = 1700.0; break;
+                case MDClickBeep:  _voices[i].freq = 800.0;  break;
             }
             break;
         }
@@ -213,6 +223,8 @@ static inline float md_noise(uint32_t *s) {
 - (void)renderInto:(AudioBufferList *)abl frames:(AVAudioFrameCount)frames {
     const double sr = _sr;
     const double twoPi = 2.0 * M_PI;
+    const double ambientTarget = _ambient ? 1.0 : 0.0;
+    const double ambientStep   = 1.0 / (sr * 0.8);   // ~0.8 s spin-up / spin-down
 
     // Snapshot a working copy of the voices under the lock; advance & write
     // back afterwards. Keeps the critical section tiny.
@@ -234,14 +246,26 @@ static inline float md_noise(uint32_t *s) {
         double hum   = 0.055 * sin(_humPhase) + 0.018 * sin(_humPhase * 2.0);
         double whine = 0.010 * sin(_whinePhase) * (0.5 + 0.5 * sin(_lfoPhase));
         double floorNoise = 0.006 * md_noise(&_rng);
-        double sample = hum + whine + floorNoise;
+        if (_ambientGain < ambientTarget)      _ambientGain = MIN(ambientTarget, _ambientGain + ambientStep);
+        else if (_ambientGain > ambientTarget) _ambientGain = MAX(ambientTarget, _ambientGain - ambientStep);
+        double sample = (hum + whine + floorNoise) * _ambientGain;
 
         // --- Active head ticks / seeks --------------------------------------
         for (int v = 0; v < MD_MAX_VOICES; v++) {
             if (!local[v].active) continue;
             double t = local[v].t;
             double dur, s = 0.0;
-            if (local[v].type == MDClickSeek) {
+            if (local[v].type == MDClickBeep) {
+                dur = 0.18;
+                // Soft square-ish tone (odd harmonics) with short fades, so it
+                // sounds like a PC speaker without being shrill.
+                local[v].phase += twoPi * local[v].freq / sr;
+                double p = local[v].phase;
+                double sq = sin(p) + sin(3.0 * p) / 3.0 + sin(5.0 * p) / 5.0;
+                double env = MIN(1.0, MIN(t / 0.004, (dur - t) / 0.012));
+                if (env < 0) env = 0;
+                s = sq * env * 0.22;
+            } else if (local[v].type == MDClickSeek) {
                 dur = 0.075;
                 // Descending chirp + grit → the "zip" of an arm sweep.
                 double f = local[v].freq * (1.0 - 0.78 * (t / dur));
@@ -320,12 +344,16 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     MacDefragTheme _theme;            // the concrete theme in effect this cycle
     BOOL           _soundEnabled;
     float          _volume;
+    BOOL           _bootEnabled;      // show the BIOS boot screen when the saver starts
+
+    NSFont        *_bootFont;
 
     // configure sheet
     NSWindow       *_configWindow;
     NSPopUpButton  *_themePopup;
     NSButton       *_soundCheck;
     NSSlider       *_volumeSlider;
+    NSButton       *_bootCheck;
 }
 @end
 
@@ -352,7 +380,8 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     ScreenSaverDefaults *d = [ScreenSaverDefaults defaultsForModuleWithName:ident];
     [d registerDefaults:@{ kKeyTheme:  @(MacDefragThemeDOS),
                            kKeySound:  @NO,
-                           kKeyVolume: @0.5f }];
+                           kKeyVolume: @0.5f,
+                           kKeyBoot:   @YES }];
     return d;
 }
 
@@ -363,6 +392,7 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     _themeSetting = (MacDefragTheme)t;
     _soundEnabled = [d boolForKey:kKeySound];
     _volume       = [d floatForKey:kKeyVolume];
+    _bootEnabled  = [d boolForKey:kKeyBoot];
     [self resolveTheme];
 }
 
@@ -431,9 +461,14 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
 
 - (void)startAnimation {
     [super startAnimation];
-    [self loadSettings];
+    [self loadSettings];              // also rolls the first theme for "Random"
     [self buildInitialLayout];
     [self resetToScanPhase];
+    // The boot screen comes only here — once, when the saver kicks in. Later
+    // cycles (tickComplete) go straight back to the scan.
+    BOOL boot = [self wantsBootScreen];
+    [MacDefragAudio shared].ambient = !boot;   // drive spins up after the beep
+    if (boot) [self beginBootScreen];
     [self startAudioIfNeeded];
 }
 
@@ -472,8 +507,114 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
         case DefragPhaseAnalyze:  [self tickAnalyze];  break;
         case DefragPhaseDefrag:   [self tickDefrag];   break;
         case DefragPhaseComplete: [self tickComplete]; break;
+        case DefragPhaseBoot:     [self tickBoot];     break;
     }
     [self setNeedsDisplay:YES];
+}
+
+// ---------------------------------------------------------------------------
+#pragma mark - BIOS boot screen
+// ---------------------------------------------------------------------------
+//
+// A short, made-up PC power-on screen: memory test counting up, drives being
+// detected, then a speaker beep and on into the scan. All names are invented —
+// no real firmware vendor, logo or product appears.
+
+// Timeline in frames (30 fps).
+#define BOOT_HEADER_AT    3
+#define BOOT_MEM_FROM     8
+#define BOOT_MEM_TO      53
+#define BOOT_MEM_KB   65536
+#define BOOT_LINES_FROM  62
+#define BOOT_LINE_STEP    6
+#define BOOT_BEEP_AT     94
+#define BOOT_END        108   // ≈ 3.6 s
+
+- (BOOL)themeHasBootScreen:(MacDefragTheme)theme {
+    // A PC boot screen fits the PC systems only; classic Macs and BeOS
+    // machines never showed one.
+    return theme == MacDefragThemeDOS || theme == MacDefragThemeWin9x || theme == MacDefragThemeOS2;
+}
+
+- (BOOL)wantsBootScreen {
+    return !self.isPreview && _bootEnabled && [self themeHasBootScreen:_theme];
+}
+
+- (void)beginBootScreen {
+    _phase       = DefragPhaseBoot;
+    _phaseFrames = 0;
+}
+
+- (void)tickBoot {
+    if (_phaseFrames == BOOT_BEEP_AT) {
+        [[MacDefragAudio shared] tick:MDClickBeep];   // silent unless sounds are on
+    }
+    if (_phaseFrames >= BOOT_END) {
+        // The scan state was already reset in startAnimation.
+        _phase       = DefragPhaseScan;
+        _phaseFrames = 0;
+        [MacDefragAudio shared].ambient = YES;        // drive spins up
+    }
+}
+
+- (void)drawBootScreen {
+    // Fit a classic 80×25 text screen into the view (drawRect already
+    // cleared it to black).
+    CGFloat W = self.bounds.size.width, H = self.bounds.size.height;
+    const CGFloat advance = 0.602;                    // Menlo glyph width / point size
+    CGFloat lineH = H / 25.0;
+    CGFloat fs = MAX(1.0, MIN(W / (80.0 * advance), lineH / 1.18));
+    if (!_bootFont || fabs(_bootFont.pointSize - fs) > 0.25) {
+        _bootFont = [NSFont fontWithName:@"Menlo" size:fs]
+                    ?: [NSFont monospacedSystemFontOfSize:fs weight:NSFontWeightRegular];
+    }
+    CGFloat x0 = MAX(0.0, (W - 80.0 * advance * fs) / 2.0);
+    NSDictionary *gray  = @{ NSFontAttributeName: _bootFont,
+                             NSForegroundColorAttributeName: rgb(0.67, 0.67, 0.67) };
+    NSDictionary *white = @{ NSFontAttributeName: _bootFont,
+                             NSForegroundColorAttributeName: rgb(1.0, 1.0, 1.0) };
+    NSInteger f = _phaseFrames;
+    __block NSInteger cursorRow = 1, cursorCol = 0;
+    void (^put)(NSInteger, NSString *, NSDictionary *) = ^(NSInteger row, NSString *text, NSDictionary *a) {
+        CGFloat y = H - (row + 1) * lineH + (lineH - fs * 1.18) / 2.0;
+        [text drawAtPoint:NSMakePoint(x0, y) withAttributes:a];
+        cursorRow = row; cursorCol = (NSInteger)text.length;
+    };
+
+    if (f < BOOT_HEADER_AT) return;                   // a moment of black first
+
+    put(1, @"MacDefrag Modular BIOS v1.09, (C) 1996 MacDefrag Project", white);
+    put(3, @"Main Processor : x86-586 at 133 MHz", gray);
+
+    if (f >= BOOT_MEM_FROM) {
+        double p = MIN(1.0, (double)(f - BOOT_MEM_FROM) / (BOOT_MEM_TO - BOOT_MEM_FROM));
+        NSInteger kb = ((NSInteger)(p * BOOT_MEM_KB) / 64) * 64;
+        NSString *mem = [NSString stringWithFormat:@"Memory Testing : %6ldK", (long)kb];
+        if (f >= BOOT_MEM_TO) mem = [mem stringByAppendingString:@" OK"];
+        put(4, mem, gray);
+    }
+
+    NSArray<NSString *> *lines = @[
+        @"Detecting IDE Primary Master   ... MD-720 ATA DISK",
+        @"Detecting IDE Primary Slave    ... None",
+        @"Detecting IDE Secondary Master ... CD-ROM 4X",
+        @"Detecting IDE Secondary Slave  ... None",
+        @"Floppy Drive A: 1.44M, 3.5 in.",
+    ];
+    for (NSUInteger i = 0; i < lines.count; i++) {
+        if (f < BOOT_LINES_FROM + (NSInteger)i * BOOT_LINE_STEP) break;
+        put(6 + (NSInteger)i, lines[i], gray);
+    }
+    if (f >= BOOT_BEEP_AT) put(12, @"Starting MacDefrag...", gray);
+
+    NSInteger lastRow = cursorRow, lastCol = cursorCol;
+    if (f < BOOT_BEEP_AT) put(24, @"Press DEL to enter SETUP", gray);
+
+    // Blinking text cursor after the last line printed.
+    if ((f / 8) % 2 == 0) {
+        CGFloat y = H - (lastRow + 1) * lineH + (lineH - fs * 1.18) / 2.0;
+        [@"_" drawAtPoint:NSMakePoint(x0 + lastCol * advance * fs, y) withAttributes:gray];
+    }
 }
 
 - (void)tickScan {
@@ -622,6 +763,8 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     [self refreshFonts];
     [rgb(0,0,0) setFill];
     NSRectFill(self.bounds);
+
+    if (_phase == DefragPhaseBoot) { [self drawBootScreen]; return; }
 
     switch (_theme) {
         case MacDefragThemeDOS:   [self drawDOS];   break;
@@ -1495,7 +1638,7 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
 - (NSWindow *)configureSheet {
     // Build a fresh sheet every time. Returning a cached, already-presented
     // window makes the host silently fail to show the sheet on the next open.
-    CGFloat w = 360, h = 210;
+    CGFloat w = 360, h = 260;
     _configWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, w, h)
                                                 styleMask:NSWindowStyleMaskTitled
                                                   backing:NSBackingStoreBuffered
@@ -1543,6 +1686,15 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     _volumeSlider.floatValue = _volume;
     _volumeSlider.enabled = _soundEnabled;
     [cv addSubview:_volumeSlider];
+    y -= 36;
+
+    _bootCheck = [[NSButton alloc] initWithFrame:NSMakeRect(93, y, w-110, 22)];
+    [_bootCheck setButtonType:NSButtonTypeSwitch];
+    _bootCheck.title = @"Show boot screen";
+    _bootCheck.toolTip = @"A short PC power-on screen with memory test when the screen saver starts "
+                         @"(MS-DOS, Windows 9x and OS/2 themes only).";
+    _bootCheck.state = _bootEnabled ? NSControlStateValueOn : NSControlStateValueOff;
+    [cv addSubview:_bootCheck];
 
     NSButton *test = [[NSButton alloc] initWithFrame:NSMakeRect(20, 14, 120, 30)];
     test.title = @"Test Saver…"; test.bezelStyle = NSBezelStyleRounded;
@@ -1578,11 +1730,13 @@ static NSColor *rgb(CGFloat r, CGFloat g, CGFloat b) {
     _themeSetting = (MacDefragTheme)_themePopup.indexOfSelectedItem;
     _soundEnabled = (_soundCheck.state == NSControlStateValueOn);
     _volume       = _volumeSlider.floatValue;
+    _bootEnabled  = (_bootCheck.state == NSControlStateValueOn);
 
     ScreenSaverDefaults *d = [self defaults];
     [d setInteger:_themeSetting forKey:kKeyTheme];
     [d setBool:_soundEnabled forKey:kKeySound];
     [d setFloat:_volume forKey:kKeyVolume];
+    [d setBool:_bootEnabled forKey:kKeyBoot];
     [d synchronize];
 
     [self resolveTheme];
